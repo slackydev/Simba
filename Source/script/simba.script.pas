@@ -275,6 +275,7 @@ begin
       addPreprocessorFunc('LOADEDLIB', @DoExpressPreprocessorFunc);
       addPreprocessorFunc('FINDLIB', @DoExpressPreprocessorFunc);
 
+      ExplicitSelf := True; // lcoExplicitSelf below
       OnFindFile := @DoExpressFindFile;
       OnHandleDirective := @DoExpressHandleDirective;
       if FHints then
