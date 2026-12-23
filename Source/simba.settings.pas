@@ -160,6 +160,7 @@ type
 
     Compiler: record
       ShowHints: TSimbaSetting;
+      UseExpress: TSimbaSetting; // else Lape
     end;
 
     MiniMap: record
@@ -552,6 +553,7 @@ begin
 
   // Compiler
   Compiler.ShowHints := TSimbaSetting_Boolean.Create(Self, 'Compiler', 'ShowHints', False);
+  Compiler.UseExpress := TSimbaSetting_Boolean.Create(Self, 'Compiler', 'UseExpress', False);
 
   // MiniMap
   MiniMap.Enabled    := TSimbaSetting_Boolean.Create(Self, 'MiniMap', 'Enabled', True);

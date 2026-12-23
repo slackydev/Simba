@@ -174,6 +174,8 @@ begin
 
   SimbaEvents.Register(Self, @DoSimbaEvent, [
     ESimbaEvent.ACTION_COMPILER_HINTS,
+    ESimbaEvent.ACTION_COMPILER_LAPE,
+    ESimbaEvent.ACTION_COMPILER_EXPRESS,
     ESimbaEvent.ACTION_VIEW_TRAYICON,
     ESimbaEvent.ACTION_REPORTBUG,
     ESimbaEvent.ACTION_SIMBAGITHUB,
@@ -286,6 +288,8 @@ procedure TSimbaMainForm.DoSimbaEvent(Event: ESimbaEvent; Data: Pointer);
 begin
   case Event of
     ESimbaEvent.ACTION_COMPILER_HINTS: DoCompilerHints(TMenuItem(Data));
+    ESimbaEvent.ACTION_COMPILER_LAPE:    SimbaSettings.Compiler.UseExpress.Value := False;
+    ESimbaEvent.ACTION_COMPILER_EXPRESS: SimbaSettings.Compiler.UseExpress.Value := True;
     ESimbaEvent.ACTION_VIEW_TRAYICON:  DoViewTrayIcon(TMenuItem(Data));
     ESimbaEvent.ACTION_REPORTBUG:      DoReportBug();
     ESimbaEvent.ACTION_SIMBAGITHUB:    DoSimbaGithub();

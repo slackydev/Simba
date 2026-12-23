@@ -60,6 +60,15 @@ type
       Event: ESimbaEvent
     ): TMenuItem;
 
+    // Check item, of which one in the group is checked
+    function addRadioItem(
+      Menu: TMenu;
+      Group: Byte;
+      Checked: Boolean;
+      Text: String;
+      Event: ESimbaEvent
+    ): TMenuItem;
+
     function addLine(Menu: TMenu): TMenuItem;
 
     procedure DoSimbaEvent(Event: ESimbaEvent; Data: Pointer);
@@ -116,6 +125,16 @@ function TSimbaMainMenuBar.addCheckItem(Menu: TMenu; Checked: Boolean; Text: Str
 begin
   Result := addItem(Menu, -1, Text, scNone, Event);
   Result.ShowAlwaysCheckable := True;
+  Result.AutoCheck := True;
+  Result.Checked := Checked;
+end;
+
+function TSimbaMainMenuBar.addRadioItem(Menu: TMenu; Group: Byte; Checked: Boolean; Text: String; Event: ESimbaEvent): TMenuItem;
+begin
+  Result := addItem(Menu, -1, Text, scNone, Event);
+  Result.ShowAlwaysCheckable := True;
+  Result.RadioItem := True;
+  Result.GroupIndex := Group;
   Result.AutoCheck := True;
   Result.Checked := Checked;
 end;
@@ -364,6 +383,8 @@ constructor TSimbaMainMenuBar.Create;
   end;
 
   procedure addScriptMenu();
+  const
+    COMPILER_GROUP = 1;
   begin
     FScriptMenu := addMenu('Script');
 
@@ -373,6 +394,9 @@ constructor TSimbaMainMenuBar.Create;
     FStop    := addItem(FScriptMenu, SimbaImages.STOP, 'Stop', ShortCut(VK_S, [ssAlt]), ESimbaEvent.ACTION_STOP);
     addLine(FScriptMenu);
     addCheckItem(FScriptMenu, SimbaSettings.Compiler.ShowHints.Value, 'Compiler Hints', ESimbaEvent.ACTION_COMPILER_HINTS);
+    addLine(FScriptMenu);
+    addRadioItem(FScriptMenu, COMPILER_GROUP, not SimbaSettings.Compiler.UseExpress.Value, 'Use Lape', ESimbaEvent.ACTION_COMPILER_LAPE);
+    addRadioItem(FScriptMenu, COMPILER_GROUP, SimbaSettings.Compiler.UseExpress.Value, 'Use Express', ESimbaEvent.ACTION_COMPILER_EXPRESS);
   end;
 
   procedure addToolsMenu();

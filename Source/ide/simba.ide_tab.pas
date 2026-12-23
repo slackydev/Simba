@@ -237,6 +237,8 @@ begin
 
   if SimbaSettings.Compiler.ShowHints.Value then
     FProcess.Parameters.Add('--hints');
+  if SimbaSettings.Compiler.UseExpress.Value then
+    FProcess.Parameters.Add('--express');
 
   FProcess.Parameters.AddStrings(Args);
   if (FScriptFile <> '') then
