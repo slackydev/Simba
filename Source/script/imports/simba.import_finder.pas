@@ -59,7 +59,7 @@ end;
 *)
 procedure _LapeImage_Finder_Read(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  PLapeObject(Result)^ := LapeObjectAlloc(PLapeObjectImage(Params^[0])^^.Finder, False); // the image owns it
+  LapeObjectAssign(PLapeObject(Result), PLapeObjectImage(Params^[0])^^.Finder); // the image owns it
 end;
 
 (*

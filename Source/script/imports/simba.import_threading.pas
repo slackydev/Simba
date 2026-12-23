@@ -33,27 +33,27 @@ Multithreading methods.
 
 procedure _LapeCreateThread(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThread(Result^) := TSimbaThread.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^, PMethod(Params^[2])^);
+  TSimbaThread(Result^) := TSimbaThread.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]), ScriptMethod(Params^[2]));
   TSimbaThread(Result^).Start();
 end;
 
 procedure _LapeCreateThreadEx(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThreadEx(Result^) := TSimbaThreadEx.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^, PMethod(Params^[2])^);
+  TSimbaThreadEx(Result^) := TSimbaThreadEx.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]), ScriptMethod(Params^[2]));
   TSimbaThreadEx(Result^).Params := Copy(TPointerArray(Params^[3]^));
   TSimbaThreadEx(Result^).Start();
 end;
 
 procedure _LapeCreateThreadAnon(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThread(Result^) := TSimbaThread.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^, PMethod(Params^[2])^);
+  TSimbaThread(Result^) := TSimbaThread.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]), ScriptMethod(Params^[2]));
   TSimbaThread(Result^).FreeOnTerminate := True;
   TSimbaThread(Result^).Start();
 end;
 
 procedure _LapeCreateThreadAnonEx(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThreadEx(Result^) := TSimbaThreadEx.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^, PMethod(Params^[2])^);
+  TSimbaThreadEx(Result^) := TSimbaThreadEx.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]), ScriptMethod(Params^[2]));
   TSimbaThreadEx(Result^).Params := Copy(TPointerArray(Params^[3]^));
   TSimbaThreadEx(Result^).FreeOnTerminate := True;
   TSimbaThreadEx(Result^).Start();
@@ -61,7 +61,7 @@ end;
 
 procedure _LapeCreateThreadSchedule(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThreadSchedule(Result^) := TSimbaThreadSchedule.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^);
+  TSimbaThreadSchedule(Result^) := TSimbaThreadSchedule.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]));
   TSimbaThreadSchedule(Result^).Interval := PInteger(Params^[2])^;
   TSimbaThreadSchedule(Result^).Name := PString(Params^[3])^;
   TSimbaThreadSchedule(Result^).Start();
@@ -69,7 +69,7 @@ end;
 
 procedure _LapeCreateThreadScheduleEx(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
-  TSimbaThreadScheduleEx(Result^) := TSimbaThreadScheduleEx.Create(TLapeCodeEmitter(Params^[0]), PMethod(Params^[1])^);
+  TSimbaThreadScheduleEx(Result^) := TSimbaThreadScheduleEx.Create(TLapeCodeEmitter(Params^[0]), ScriptMethod(Params^[1]));
   TSimbaThreadScheduleEx(Result^).Params := Copy(TPointerArray(Params^[2]^));
   TSimbaThreadScheduleEx(Result^).Interval := PInteger(Params^[3])^;
   TSimbaThreadScheduleEx(Result^).Name := PString(Params^[4])^;

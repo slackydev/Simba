@@ -58,7 +58,7 @@ begin
     Image := TSimbaImage.CreateFromString(PAnsiString(Param.Ptr)^);
     Image.FreeOnTerminate := True;
 
-    PLapeObject(Result.Ptr)^ := LapeObjectAlloc(Image, False);
+    LapeObjectAssign(PLapeObject(Result.Ptr), Image);
   except
     on E: Exception do
       LapeException(E.Message, DocPos);

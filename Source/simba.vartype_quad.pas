@@ -24,7 +24,7 @@ type
 
   TQuadHelper = type helper for TQuad
   private
-    function GetCorners: TPointArray; inline;
+    function GetCorners: TPointArray;
     function GetMean: TPoint; inline;
     function GetArea: Int64; inline;
     function GetBounds: TBox; inline;

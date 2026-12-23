@@ -104,10 +104,11 @@ begin
       '    R,G,B: record Data: array of record Re, Im: Single; end; FWidth, FHeight: Integer; end;',
       '  end;',
       {$ENDIF}
-      '  FSum, FSumSq: array[0..2] of TDoubleMatrix;',
+      // array[0..2] here, but Express has no fixed size arrays of arrays yet: the same in memory
+      '  FSum, FSumSq: record R, G, B: TDoubleMatrix; end;',
       '  FMaskKey: TSingleMatrix;',
       '  FfMask, FfMask2: record Data: array of record Re, Im: Single; end; FWidth, FHeight: Integer; end;',
-      '  FCorrIM, FCorrIMSq, FCorrISqMSq: array[0..2] of TSingleMatrix;',
+      '  FCorrIM, FCorrIMSq, FCorrISqMSq: record R, G, B: TSingleMatrix; end;',
       '  FWidth, FHeight: Integer;',
       '{%CODETOOLS ON} end;'],
       'TMatchTemplateCache'

@@ -268,9 +268,9 @@
             <Filename Value="../Simba_windows_i386"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
             <Libraries Value="../Third-Party/lape/extensions/ffi/bin/win32"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -318,9 +318,9 @@
             <Filename Value="../Simba_windows_x86_64"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
             <Libraries Value="../Third-Party/lape/extensions/ffi/bin/win64"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -368,8 +368,8 @@
             <Filename Value="../Simba_linux_x86_64"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -416,8 +416,8 @@
             <Filename Value="../Simba_linux_aarch64"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -463,8 +463,8 @@
             <Filename Value="../Simba_macos_x86_64"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -511,8 +511,8 @@
             <Filename Value="../Simba_macos_aarch64"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -558,9 +558,9 @@
             <Filename Value="../Simba_windows_x86_64_debug"/>
           </Target>
           <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
+            <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
             <Libraries Value="../Third-Party/lape/extensions/ffi/bin/win64"/>
-            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+            <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
             <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -1061,9 +1061,9 @@
       <Filename Value="../Simba"/>
     </Target>
     <SearchPaths>
-      <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;asm"/>
+      <IncludeFiles Value="$(ProjOutDir);$(ProjPath);$(LazarusDir)/components/synedit;../Third-Party/lape;../Third-Party/express/compiler;../Third-Party/express/compiler/includes;../Third-Party/express/compiler/imports;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;asm"/>
       <Libraries Value="../Third-Party/lape/extensions/ffi/bin/win64"/>
-      <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
+      <OtherUnitFiles Value="$(ProjPath);component;finders;compress;../Third-Party;../Third-Party/lape;../Third-Party/lape/extensions/ffi;../Third-Party/express/compiler;../Third-Party/express/compiler/ffi;../Third-Party/express/compiler/backends;../Third-Party/express/compiler/extra;../Third-Party/express/compiler/imports;script/imports;script/imports/lcl;script;ide;ide/codetools"/>
       <UnitOutputDirectory Value="$(ProjPath)../build/$(BuildMode)/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Parsing>

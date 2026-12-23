@@ -13,6 +13,7 @@ interface
 
 uses
   Classes, SysUtils,
+  xpr.Lape, xpr.libffi,
   lpcompiler, lptypes, lpvartypes, lptree, lpffiwrappers, ffi,
   simba.base, simba.containers;
 
@@ -27,6 +28,17 @@ type
   protected
     FDumpSection: String;
     FDump: TSimbaStringPairList;
+    FExpress: TExpressCompiler;
+    FExpressVars: array of record
+      Lape: TLapeGlobalVar;
+      Express: TExpressGlobalVar;
+    end;
+    FDeclaring: Boolean;
+
+    // Is this declaration for Express too? Not what Lape declares for itself
+    function ForExpress: Boolean;
+    function ExpressVar(LapeVar: TLapeGlobalVar; Variable: TExpressGlobalVar): TLapeGlobalVar;
+    procedure CompileExpress;
 
     procedure DumpCode(const Section, Code: String);
     procedure DumpMethod(Str: String);
@@ -41,7 +53,9 @@ type
 
     function GetDumpSection: String;
   public
-    constructor Create(Doc: String; FileName: String = ''); reintroduce;
+    // WithExpress: the script is compiled and run by Express. What is declared
+    // goes to both, so Simba's imports are the same for either compiler
+    constructor Create(Doc: String; FileName: String = ''; WithExpress: Boolean = False); reintroduce;
     constructor CreateDump;
     destructor Destroy; override;
 
@@ -79,6 +93,12 @@ type
     function Compile: Boolean; override;
     procedure CallProc(ProcName: String);
 
+    function addGlobalMethod(AHeader: lpString; AMethod, ASelf: Pointer): TLapeGlobalVar; override;
+    procedure addBaseDefine(AName: lpString; AValue: lpString = ''); override;
+
+    procedure RunExpress;
+    // nil unless Express is the compiler
+    property Express: TExpressCompiler read FExpress;
     property DumpSection: String read GetDumpSection write FDumpSection;
     property Dump: TSimbaStringPairList read FDump;
   end;
@@ -86,8 +106,17 @@ type
 implementation
 
 uses
-  simba.vartype_string,
+  simba.vartype_string, simba.script_objectutil,
   lpeval, lpparser, lpinterpreter, lpmessages;
+
+// Express's own library (its system folder), in a checkout of Simba
+function ExpressPath: String;
+begin
+  Result := GetEnvironmentVariable('SIMBA_EXPRESS_PATH');
+  if (Result = '') then
+    Result := ExtractFilePath(ParamStr(0)) + 'Third-Party' + PathDelim + 'express';
+  Result := IncludeTrailingPathDelimiter(Result);
+end;
 
 type
   TClassPointer = class(TLapeType_StrictPointer)
@@ -169,6 +198,7 @@ end;
 // lpeval_import_math.inc but moved Random functions under Random section
 procedure TScriptCompiler.InitBaseMath;
 begin
+  FDeclaring := True;
   DumpSection := 'Math';
 
   addGlobalVar(Pi, 'Pi').isConstant := True;
@@ -231,11 +261,13 @@ begin
   addGlobalFunc('procedure Randomize;', @_LapeRandomize);
 
   DumpSection := '';
+  FDeclaring := False;
 end;
 
 // lpeval_import_string.inc but removed a few things
 procedure TScriptCompiler.InitBaseString;
 begin
+  FDeclaring := True;
   DumpSection := 'Base';
 
   addGlobalType('set of (rfReplaceAll, rfIgnoreCase)', 'TReplaceFlags');
@@ -315,14 +347,18 @@ begin
   addGlobalFunc('function StringOfChar(c: Char; l: SizeInt): string;', @_LapeStringOfChar);
 
   DumpSection := '';
+  FDeclaring := False;
 end;
 
 // Import our own methods later (import_datetime.pas)
 procedure TScriptCompiler.InitBaseDateTime;
 begin
+  FDeclaring := True;
   DumpSection := 'DateTime';
 
   addGlobalType(getBaseType(ltDouble).createCopy(True), 'TDateTime', False);
+  if ForExpress then
+    FExpress.addGlobalType('type Double', 'TDateTime');
 
   TLapeType_OverloadedMethod(Globals['ToString'].VarType).addMethod(
     TLapeType_Method(addManagedType(
@@ -341,11 +377,23 @@ begin
   addGlobalFunc('procedure Sleep(MilliSeconds: UInt32);', @_LapeSleep);
 
   DumpSection := '';
+  FDeclaring := False;
 end;
 
-constructor TScriptCompiler.Create(Doc: String; FileName: String);
+constructor TScriptCompiler.Create(Doc: String; FileName: String; WithExpress: Boolean);
 begin
+  // before Lape's own constructor: it calls InitBaseMath and the others
+  if WithExpress then
+  begin
+    FExpress := TExpressCompiler.Create(Doc, FileName);
+    FExpress.Express.Context.LibrarySearchPaths.Add(ExpressPath);
+    // what Lape itself has, and Express does not
+    FExpress.addGlobalCode('function IsScriptMethod<T>(constref Method: T): Boolean; begin Result := Assigned(Method); end;');
+  end;
+
   inherited Create(TLapeTokenizerString.Create(Doc, FileName));
+
+  FDeclaring := True;
 end;
 
 constructor TScriptCompiler.CreateDump;
@@ -448,13 +496,39 @@ destructor TScriptCompiler.Destroy;
 begin
   if (FDump <> nil) then
     FreeAndNil(FDump);
+  if (FExpress <> nil) then
+  begin
+    ScriptExpress := nil;
+    FreeAndNil(FExpress);
+  end;
 
   inherited Destroy;
+end;
+
+function TScriptCompiler.ForExpress: Boolean;
+begin
+  Result := FDeclaring and (FExpress <> nil);
+end;
+
+function TScriptCompiler.ExpressVar(LapeVar: TLapeGlobalVar; Variable: TExpressGlobalVar): TLapeGlobalVar;
+begin
+  Result := LapeVar;
+
+  SetLength(FExpressVars, Length(FExpressVars) + 1);
+  FExpressVars[High(FExpressVars)].Lape := LapeVar;
+  FExpressVars[High(FExpressVars)].Express := Variable;
 end;
 
 function TScriptCompiler.addGlobalVar(Typ: lpString; Value: Pointer; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+  begin
+    // a class of the host's: in the same place, for an import that sets it there
+    if (Value = nil) and (Result.BaseType = ltPointer) then
+      Value := Result.Ptr;
+    ExpressVar(Result, FExpress.addGlobalVar(Typ, Value, AName));
+  end;
 
   if (FDump <> nil) then
     DumpVar(AName, Typ);
@@ -463,6 +537,8 @@ end;
 function TScriptCompiler.addGlobalVar(Typ: lpString; Value: lpString; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Typ, Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, Typ);
@@ -471,6 +547,8 @@ end;
 function TScriptCompiler.addGlobalVar(Typ: ELapeBaseType; Value: Pointer; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(LapeTypeToString(Typ), Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, LapeTypeToString(Typ));
@@ -479,6 +557,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: Int32; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'Int32');
@@ -487,6 +567,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: UInt32; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'UInt32');
@@ -495,6 +577,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: Int64; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'Int64');
@@ -503,6 +587,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: UInt64; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'UInt64');
@@ -511,6 +597,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: Single; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'Single');
@@ -519,6 +607,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: Double; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'Double');
@@ -527,6 +617,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: AnsiString; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'String');
@@ -551,6 +643,8 @@ end;
 function TScriptCompiler.addGlobalVar(Value: Pointer; AName: lpString): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    ExpressVar(Result, FExpress.addGlobalVar(Value, AName));
 
   if (FDump <> nil) then
     DumpVar(AName, 'Pointer');
@@ -559,6 +653,8 @@ end;
 function TScriptCompiler.addGlobalFunc(Header: lpString; Value: Pointer): TLapeGlobalVar;
 begin
   Result := inherited;
+  if ForExpress then
+    FExpress.addGlobalFunc(Header, Value);
 
   if (FDump <> nil) then
     DumpMethod(Header);
@@ -567,6 +663,8 @@ end;
 function TScriptCompiler.addGlobalType(Str: lpString; AName: lpString): TLapeType;
 begin
   Result := inherited;
+  if ForExpress then
+    FExpress.addGlobalType(Str, AName);
 
   if (FDump <> nil) then
     DumpType(AName, Str);
@@ -585,11 +683,20 @@ begin
   if (FDump <> nil) and (AFileName <> '') and (not AFileName.StartsWith('!')) then
     DumpCode(AFileName, ACode);
 
+  if ForExpress then
+    FExpress.addDelayedCode(ACode, AFileName, AfterCompilation, IsGlobal);
+
   Result := inherited addDelayedCode(ACode, AFileName, AfterCompilation, IsGlobal);
 end;
 
 procedure TScriptCompiler.pushCode(Code: String);
 begin
+  if (FExpress <> nil) then
+  begin
+    FExpress.pushCode(Code);
+    Exit;
+  end;
+
   pushTokenizer(TLapeTokenizerString.Create(Code));
 end;
 
@@ -655,6 +762,9 @@ var
   Decl: lpString;
   OldState: Pointer;
 begin
+  if ForExpress then
+    FExpress.addGlobalFunc(Header, Body);
+
   Decl := Header + LineEnding + LineEnding.Join(Body);
   OldState := getTempTokenizerState(LapeDelayedFlags + Decl, '!' + Header);
   try
@@ -681,6 +791,12 @@ function TScriptCompiler.addGlobalFunc(Header: lpString; Value: Pointer; ABI: TF
 var
   Closure: TManagedImportClosure;
 begin
+  if (FExpress <> nil) then
+  begin
+    FExpress.addGlobalFunc(Header, Value, xpr.libffi.StrToABI(ABIToStr(ABI)));
+    Exit(nil); // of a plugin: Lape does not need it
+  end;
+
   Closure := TManagedImportClosure(addManagedDecl(TManagedImportClosure.Create())); // managed first: freed even if the wrapper raises
   Closure.Closure := LapeImportWrapper(Value, Self, Header, ABI);
 
@@ -689,7 +805,15 @@ end;
 
 function TScriptCompiler.addGlobalType(Str: lpString; AName: lpString; ABI: TFFIABI): TLapeType;
 begin
-  Result := addGlobalType('native(type ' + Str + ', ffi_' + ABIToStr(ABI) + ')', AName);
+  FDeclaring := False;
+  try
+    Result := addGlobalType('native(type ' + Str + ', ffi_' + ABIToStr(ABI) + ')', AName);
+  finally
+    FDeclaring := True;
+  end;
+
+  if ForExpress then
+    FExpress.addGlobalType(Str, AName, xpr.libffi.StrToABI(ABIToStr(ABI)));
 end;
 
 function TScriptCompiler.addGlobalType(Str: TStringArray; Name: String): TLapeType;
@@ -731,12 +855,81 @@ begin
 
   GlobalDeclarations.addDeclaration(Result);
 
+  if ForExpress then
+    FExpress.addClass(Name, Parent);
   if (FDump <> nil) then
     DumpType(Name, 'type ' + Parent);
 end;
 
+// Raises what Lape does, for whoever runs the script
+procedure RaiseFromExpress(E: xpException);
+var
+  Pos: TDocPos;
+begin
+  Pos := NullDocPos;
+  Pos.Line := E.DocPos.Line;
+  Pos.Col := E.DocPos.Col;
+  Pos.FileName := E.DocPos.FileName;
+
+  raise lpException.Create(E.Detail, Pos, E.StackTrace, E.Hint);
+end;
+
+procedure TScriptCompiler.CompileExpress;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FExpressVars) do
+    FExpressVars[I].Express.isConstant := FExpressVars[I].Lape.isConstant;
+
+  try
+    FExpress.addGlobalType('object Instance: Pointer; DontManage: Boolean; end;', '_THostObject');
+    FExpress.Compile();
+  except
+    on E: xpException do
+      RaiseFromExpress(E);
+  end;
+end;
+
+procedure TScriptCompiler.RunExpress;
+begin
+  ScriptExpress := FExpress;
+  try
+    FExpress.Run();
+  except
+    on E: xpException do
+      RaiseFromExpress(E);
+  end;
+end;
+
+function TScriptCompiler.addGlobalMethod(AHeader: lpString; AMethod, ASelf: Pointer): TLapeGlobalVar;
+begin
+  FDeclaring := False; // it calls the others
+  try
+    Result := inherited;
+  finally
+    FDeclaring := True;
+  end;
+
+  if ForExpress then
+    FExpress.addGlobalMethod(AHeader, AMethod, ASelf);
+end;
+
+procedure TScriptCompiler.addBaseDefine(AName: lpString; AValue: lpString);
+begin
+  inherited;
+
+  if ForExpress then
+    FExpress.addBaseDefine(AName);
+end;
+
 function TScriptCompiler.Compile: Boolean;
 begin
+  if (FExpress <> nil) then
+  begin
+    CompileExpress();
+    Exit(True);
+  end;
+
   {$IF DEFINED(DARWIN) and DECLARED(LoadFFI)}
   if not FFILoaded then
     LoadFFI('/usr/local/opt/libffi/lib/');
@@ -752,6 +945,17 @@ procedure TScriptCompiler.CallProc(ProcName: String);
 var
   Method: TLapeGlobalVar;
 begin
+  if (FExpress <> nil) then
+  begin
+    try
+      FExpress.CallProc(ProcName);
+    except
+      on E: xpException do
+        RaiseFromExpress(E);
+    end;
+    Exit;
+  end;
+
   Method := Globals[ProcName];
   if (Method = nil) or (Method.BaseType <> ltScriptMethod) or
      (TLapeType_Method(Method.VarType).Res <> nil) or (TLapeType_Method(Method.VarType).Params.Count <> 0) then

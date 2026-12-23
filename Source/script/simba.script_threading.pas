@@ -11,6 +11,7 @@ interface
 
 uses
   Classes, SysUtils, syncobjs,
+  xpr.Lape,
   lptypes, lpvartypes, lpinterpreter,
   simba.base, simba.baseclass, simba.threading;
 
@@ -32,6 +33,7 @@ type
   TSimbaThread = class(TSimbaBaseThread)
   protected
     FCodeRunner: TLapeCodeRunner;
+    FExpressRunner: TExpressCodeRunner; // instead, if the script runs with Express
     FMethod: TMethod;
     FTerminateMethod: TMethod;
 
@@ -98,7 +100,24 @@ type
     property Params: TPointerArray read FParams write FParams;
   end;
 
+// The `procedure of object` that a script passed. With Express, Code is the
+// address of its copy.
+function ScriptMethod(const Param: Pointer): TMethod;
+
 implementation
+
+uses
+  simba.script_objectutil;
+
+function ScriptMethod(const Param: Pointer): TMethod;
+begin
+  if (ScriptExpress <> nil) then
+  begin
+    Result.Code := ScriptExpress.KeepMethod(Param);
+    Result.Data := nil;
+  end else
+    Result := PMethod(Param)^;
+end;
 
 constructor TSimbaLock.Create(AFreeOnTerminate: Boolean);
 begin
@@ -134,7 +153,8 @@ function TSimbaThreadScheduleEx.getParamsAsParam: Pointer;
 begin
   Result := Pointer(FParams);
   // inc ref count
-  Inc(PSizeInt(Result - SizeOf(SizeInt) * 2)^);
+  if (FExpressRunner = nil) then // it counts by itself
+    Inc(PSizeInt(Result - SizeOf(SizeInt) * 2)^);
 end;
 
 procedure TSimbaThreadScheduleEx.TerminatedSet;
@@ -189,7 +209,8 @@ function TSimbaThreadEx.getParamsAsParam: Pointer;
 begin
   Result := Pointer(FParams);
   // inc ref count
-  Inc(PSizeInt(Result - SizeOf(SizeInt) * 2)^);
+  if (FExpressRunner = nil) then // it counts by itself
+    Inc(PSizeInt(Result - SizeOf(SizeInt) * 2)^);
 end;
 
 procedure TSimbaThreadEx.DoMethod;
@@ -205,8 +226,19 @@ end;
 procedure TSimbaThread.Invoke(Method: TMethod; Params: array of Pointer);
 var
   VarStack: TByteArray = nil;
+  Args: array of Pointer = nil;
   I: Integer;
 begin
+  if (FExpressRunner <> nil) then
+  begin
+    SetLength(Args, Length(Params));
+    for I := 0 to High(Params) do
+      Args[I] := @Params[I];
+    FExpressRunner.Run(Method.Code, Args);
+
+    Exit;
+  end;
+
   SetLength(VarStack, SizeOf(Pointer) + (Length(Params) * SizeOf(Pointer)));
   PPointer(@VarStack[0])^ := Method.Data;
   for I := 0 to High(Params) do
@@ -252,7 +284,10 @@ constructor TSimbaThread.Create(Emitter: TLapeCodeEmitter; Method, TerminateMeth
 begin
   inherited Create();
 
-  FCodeRunner := TLapeCodeRunner.Create(Emitter);
+  if (ScriptExpress <> nil) then
+    FExpressRunner := TExpressCodeRunner.Create(ScriptExpress)
+  else
+    FCodeRunner := TLapeCodeRunner.Create(Emitter);
   FMethod := Method;
   FTerminateMethod := TerminateMethod;
 end;
@@ -267,6 +302,7 @@ begin
   inherited Destroy(); // WaitFor's the thread first - the worker may still be inside FCodeRunner.Run
 
   FreeAndNil(FCodeRunner);
+  FreeAndNil(FExpressRunner);
 end;
 
 function TSimbaThread.WaitForTerminate(Timeout: Int32): Boolean;
@@ -278,7 +314,10 @@ procedure TSimbaThread.Stop;
 begin
   inherited Stop();
 
-  FCodeRunner.Stop();
+  if (FExpressRunner <> nil) then
+    FExpressRunner.Stop()
+  else
+    FCodeRunner.Stop();
 end;
 
 end.

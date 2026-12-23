@@ -57,7 +57,7 @@ end;
 procedure _LapeImageBox_Background_Read(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
 begin
   // the box's own image, not the script's to free
-  PLapeObject(Result)^ := LapeObjectAlloc(PSimbaImageBox(Params^[0])^.Background, False);
+  LapeObjectAssign(PLapeObject(Result), PSimbaImageBox(Params^[0])^.Background);
 end;
 
 procedure _LapeImageBox_Background_Write(const Params: PParamArray); LAPE_WRAPPER_CALLING_CONV

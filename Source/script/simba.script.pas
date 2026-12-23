@@ -14,6 +14,7 @@ uses
   lptypes, lpvartypes, lpcompiler, lpparser, lpinterpreter, lpmessages,
   simba.base,
   simba.script_compiler,
+  xpr.Lape,
   simba.script_communication,
   simba.script_plugin;
 
@@ -23,6 +24,8 @@ type
     FUserTerminated: Boolean;
     FTargetWindow: String;
     FHints: Boolean;
+    FUseExpress: Boolean;
+    FExpressRunning: Boolean;
 
     FScript: String;
     FScriptFileName: String;
@@ -40,6 +43,16 @@ type
     procedure DoCompilerHint(Sender: TLapeCompilerBase; Hint: lpString);
     procedure DoCompilerFindFile(Sender: TLapeCompiler; var FileName: lpString);
     function DoCompilerHandleDirective(Sender: TLapeCompiler; Directive, Argument: lpString; InPeek, InIgnore: Boolean): Boolean;
+    function DoExpressPreprocessorFunc(Sender: TExpressCompiler; Name, Argument: String; out Value: String): Boolean;
+    function DoExpressMacro(Sender: TExpressCompiler; Name, Argument: String; out Value: String): Boolean;
+    procedure DoExpressHint(Sender: TObject; const Msg: String; const DocPos: TExpressDocPos);
+    procedure DoExpressFindFile(Sender: TExpressCompiler; var FileName: String);
+    function DoExpressHandleDirective(Sender: TExpressCompiler; Directive, Argument: String; InPeek, InIgnore: Boolean): Boolean;
+
+    function PreprocessorFunc(CurrentFile, Name, Argument: String; out Value: String): Boolean;
+    function Macro(CurrentFile, Name, Argument: String; out Value: String): Boolean;
+    procedure FindFile(CurrentFile: String; var FileName: String);
+    function HandleDirective(CurrentFile, Directive, Argument: String; Ignore: Boolean): Boolean;
     function GetState: ESimbaScriptState;
 
     procedure SetState(Value: ESimbaScriptState);
@@ -53,6 +66,8 @@ type
 
     property TargetWindow: String read FTargetWindow write FTargetWindow;
     property Hints: Boolean write FHints;
+    // Compile and run with Express, not Lape
+    property UseExpress: Boolean read FUseExpress write FUseExpress;
 
     function Compile: Boolean;
     function Run: Boolean;
@@ -77,17 +92,38 @@ uses
   simba.script_pluginloader,
   simba.script_imports;
 
-function TSimbaScript.{%H-}DoCompilerPreprocessorFunc(Sender: TLapeCompiler; Name, Argument: lpString; out Value: lpString): Boolean;
+function TSimbaScript.DoCompilerPreprocessorFunc(Sender: TLapeCompiler; Name, Argument: lpString; out Value: lpString): Boolean;
 begin
+  Result := PreprocessorFunc(Sender.Tokenizer.FileName, Name, Argument, Value);
+end;
+
+function TSimbaScript.DoExpressPreprocessorFunc(Sender: TExpressCompiler; Name, Argument: String; out Value: String): Boolean;
+begin
+  Result := PreprocessorFunc(Sender.Tokenizer.FileName, Name, Argument, Value);
+end;
+
+function TSimbaScript.PreprocessorFunc(CurrentFile, Name, Argument: String; out Value: String): Boolean;
+begin
+  Result := True;
   Value := '';
 
   case Name of
     'LOADEDLIB': Value := BoolToStr(FindLoadedPlugin(Argument) <> '', True);
-    'FINDLIB':   Value := BoolToStr(SimbaEnv.HasPlugin(Argument, [Sender.Tokenizer.FileName]), True);
+    'FINDLIB':   Value := BoolToStr(SimbaEnv.HasPlugin(Argument, [CurrentFile]), True);
   end;
 end;
 
 function TSimbaScript.DoCompilerMacro(Sender: TLapeCompiler; Name, Argument: lpString; out Value: lpString): Boolean;
+begin
+  Result := Macro(Sender.Tokenizer.FileName, Name, Argument, Value);
+end;
+
+function TSimbaScript.DoExpressMacro(Sender: TExpressCompiler; Name, Argument: String; out Value: String): Boolean;
+begin
+  Result := Macro(Sender.Tokenizer.FileName, Name, Argument, Value);
+end;
+
+function TSimbaScript.Macro(CurrentFile, Name, Argument: String; out Value: String): Boolean;
 var
   FileName: String;
 begin
@@ -96,7 +132,7 @@ begin
   case Name of
     'FINDLIB':
       begin
-        Value := #39 + SimbaEnv.FindPlugin(Argument, [Sender.Tokenizer.FileName]) + #39;
+        Value := #39 + SimbaEnv.FindPlugin(Argument, [CurrentFile]) + #39;
       end;
 
     'LOADEDLIB':
@@ -128,43 +164,76 @@ begin
   DebugLn(DEBUG_YELLOW + Hint + DEBUG_RESET_EOL);
 end;
 
-procedure TSimbaScript.DoCompilerFindFile(Sender: TLapeCompiler; var FileName: lpString);
-var
-  IncludeFile: lpString;
+procedure TSimbaScript.DoExpressHint(Sender: TObject; const Msg: String; const DocPos: TExpressDocPos);
 begin
-  IncludeFile := SimbaEnv.FindInclude(FileName, [TSimbaPath.PathExtractDir(Sender.Tokenizer.FileName)]);
+  DebugLn(DEBUG_YELLOW + Msg + DEBUG_RESET_EOL);
+end;
+
+procedure TSimbaScript.DoCompilerFindFile(Sender: TLapeCompiler; var FileName: lpString);
+begin
+  FindFile(Sender.Tokenizer.FileName, FileName);
+end;
+
+procedure TSimbaScript.DoExpressFindFile(Sender: TExpressCompiler; var FileName: String);
+begin
+  FindFile(Sender.Tokenizer.FileName, FileName);
+end;
+
+procedure TSimbaScript.FindFile(CurrentFile: String; var FileName: String);
+var
+  IncludeFile: String;
+begin
+  IncludeFile := SimbaEnv.FindInclude(FileName, [TSimbaPath.PathExtractDir(CurrentFile)]);
   if (IncludeFile <> '') then
     FileName := IncludeFile;
 end;
 
 function TSimbaScript.DoCompilerHandleDirective(Sender: TLapeCompiler; Directive, Argument: lpString; InPeek, InIgnore: Boolean): Boolean;
-var
-  Plugin: TSimbaScriptPlugin;
 begin
-  Result := False;
-
   try
-    case Directive.ToUpper() of
-      'LOADLIB':
-        begin
-          Result := True;
-          if InIgnore or InPeek then
-            Exit;
-
-          Plugin := TSimbaScriptPlugin.Create(Argument, [ExtractFileDir(Sender.Tokenizer.FileName)]);
-          FPlugins.Add(Plugin);
-          Plugin.Import(FCompiler);
-        end;
-    end;
+    Result := HandleDirective(Sender.Tokenizer.FileName, Directive, Argument, InPeek or InIgnore);
   except
     on E: Exception do
       raise lpException.Create(E.Message, Sender.DocPos);
   end;
 end;
 
+function TSimbaScript.DoExpressHandleDirective(Sender: TExpressCompiler; Directive, Argument: String; InPeek, InIgnore: Boolean): Boolean;
+begin
+  Result := HandleDirective(Sender.Tokenizer.FileName, Directive, Argument, InPeek or InIgnore);
+end;
+
+function TSimbaScript.HandleDirective(CurrentFile, Directive, Argument: String; Ignore: Boolean): Boolean;
+var
+  Plugin: TSimbaScriptPlugin;
+begin
+  Result := False;
+
+  case Directive.ToUpper() of
+    'LOADLIB':
+      begin
+        Result := True;
+        if Ignore then
+          Exit;
+
+        Plugin := TSimbaScriptPlugin.Create(Argument, [ExtractFileDir(CurrentFile)]);
+        FPlugins.Add(Plugin);
+        Plugin.Import(FCompiler);
+      end;
+  end;
+end;
+
 function TSimbaScript.GetState: ESimbaScriptState;
 begin
   Result := ESimbaScriptState.NONE;
+
+  if FExpressRunning then
+    if FUserTerminated then
+      Result := ESimbaScriptState.STOP
+    else if FCompiler.Express.isPaused() then
+      Result := ESimbaScriptState.PAUSED
+    else
+      Result := ESimbaScriptState.RUNNING;
 
   if (FCodeRunner <> nil) then
     if FCodeRunner.isRunning then
@@ -177,7 +246,7 @@ end;
 
 function TSimbaScript.Compile: Boolean;
 begin
-  FCompiler := TScriptCompiler.Create(FScript, FScriptFileName);
+  FCompiler := TScriptCompiler.Create(FScript, FScriptFileName, FUseExpress);
   if FHints then
     FCompiler.Options := FCompiler.Options + [lcoHints]
   else
@@ -194,6 +263,23 @@ begin
   FCompiler.OnFindFile := @DoCompilerFindFile;
   FCompiler.OnHint := @DoCompilerHint;
   FCompiler.OnHandleDirective := @DoCompilerHandleDirective;
+
+  if FUseExpress then
+    with FCompiler.Express do
+    begin
+      addPreprocessorMacro('FINDLIB', @DoExpressMacro);
+      addPreprocessorMacro('LOADEDLIB', @DoExpressMacro);
+      addPreprocessorMacro('LOADEDLIBS', @DoExpressMacro);
+      addPreprocessorMacro('SIMBACOMMIT', @DoExpressMacro);
+
+      addPreprocessorFunc('LOADEDLIB', @DoExpressPreprocessorFunc);
+      addPreprocessorFunc('FINDLIB', @DoExpressPreprocessorFunc);
+
+      OnFindFile := @DoExpressFindFile;
+      OnHandleDirective := @DoExpressHandleDirective;
+      if FHints then
+        OnHint := @DoExpressHint;
+    end;
 
   if (FSimbaCommunication = nil) then
     FCompiler.addBaseDefine('SIMBAHEADLESS');
@@ -216,9 +302,17 @@ var
 begin
   FRunningTime := HighResolutionTime();
   try
-    FCodeRunner := TLapeCodeRunner.Create(FCompiler.Emitter);
-    FCodeRunner.Run();
+    if FUseExpress then
+    begin
+      FExpressRunning := True;
+      FCompiler.RunExpress();
+    end else
+    begin
+      FCodeRunner := TLapeCodeRunner.Create(FCompiler.Emitter);
+      FCodeRunner.Run();
+    end;
   finally
+    FExpressRunning := False;
     FRunningTime := HighResolutionTime() - FRunningTime;
 
     for I := 0 to FPlugins.Count - 1 do
@@ -296,7 +390,7 @@ procedure TSimbaScript.SetState(Value: ESimbaScriptState);
 var
   I: Integer;
 begin
-  if (FCodeRunner = nil) then
+  if (FCodeRunner = nil) and (not FExpressRunning) then
     Exit;
 
   case Value of
@@ -305,12 +399,18 @@ begin
         for I := 0 to FPlugins.Count - 1 do
           FPlugins[I].CallOnResume();
         FCompiler.CallProc('_CallOnResume');
-        FCodeRunner.Resume();
+        if FExpressRunning then
+          FCompiler.Express.Resume()
+        else
+          FCodeRunner.Resume();
       end;
 
     ESimbaScriptState.PAUSED:
       begin
-        FCodeRunner.Pause();
+        if FExpressRunning then
+          FCompiler.Express.Pause()
+        else
+          FCodeRunner.Pause();
         for I := 0 to FPlugins.Count - 1 do
           FPlugins[I].CallOnPause();
         FCompiler.CallProc('_CallOnPause');
@@ -319,7 +419,10 @@ begin
     ESimbaScriptState.STOP:
       begin
         FUserTerminated := True;
-        FCodeRunner.Stop();
+        if FExpressRunning then
+          FCompiler.Express.Stop()
+        else
+          FCodeRunner.Stop();
       end;
   end;
 

@@ -577,10 +577,14 @@ var
 procedure TEventProxy.DoProxy(Target: TSimbaTarget; Data: TTargetEventData; UserData: Pointer);
 type
   TScriptCallback = procedure(Target: TByteArray; Data: TTargetEventData) of object;
+var
+  Obj: TLapeObject;
 begin
   // create a temp lape object that also wont free the target and
   // call the real script callback in userdata
-  TScriptCallback(UserData^)(LapeObjectAlloc(Target, False), Data);
+  LapeObjectAssign(@Obj, Target);
+  TScriptCallback(UserData^)(Obj, Data);
+  LapeObjectRelease(Obj);
 end;
 
 procedure _LapeTarget_AddEvent(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV

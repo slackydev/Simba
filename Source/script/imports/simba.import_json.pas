@@ -290,7 +290,7 @@ var
   Item: TSimbaJSONItem;
 begin
   PBoolean(Result)^ := PLapeObjectJSON(Params^[0])^^.GetArray(PString(Params^[1])^, Item);
-  PLapeObject(Params^[2])^ := LapeObjectAlloc(Item, False);
+  LapeObjectAssign(PLapeObject(Params^[2]), Item);
 end;
 
 procedure _LapeJSONItem_GetObject(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV
@@ -298,7 +298,7 @@ var
   Item: TSimbaJSONItem;
 begin
   PBoolean(Result)^ := PLapeObjectJSON(Params^[0])^^.GetObject(PString(Params^[1])^, Item);
-  PLapeObject(Params^[2])^ := LapeObjectAlloc(Item, False);
+  LapeObjectAssign(PLapeObject(Params^[2]), Item);
 end;
 
 procedure _LapeJSONItem_GetFloat(const Params: PParamArray; const Result: Pointer); LAPE_WRAPPER_CALLING_CONV

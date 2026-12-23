@@ -157,6 +157,7 @@ begin
   FScript.ScriptFileName := FileName;
   FScript.TargetWindow := TargetWindow;
   FScript.Hints := Hints;
+  FScript.UseExpress := Application.HasOption('express');
 end;
 
 constructor TSimbaScriptRunner.Create(SimbaCommunication, TargetWindow: String; CompileOnly, Hints: Boolean);
@@ -168,6 +169,7 @@ begin
   FScript := TSimbaScript.Create(TSimbaScriptCommunication.Create(SimbaCommunication));
   FScript.TargetWindow := TargetWindow;
   FScript.Hints := Hints;
+  FScript.UseExpress := Application.HasOption('express');
 end;
 
 end.

@@ -13,6 +13,7 @@ interface
 
 uses
   Classes, SysUtils,
+  xpr.Lape,
   lpcompiler, lptypes,
   simba.target,
   simba.target_asyncmovemouse,
@@ -55,6 +56,16 @@ procedure SetLapeObjectManage(const Obj: PLapeObject; const Value: Boolean);
 procedure LapeObjectImport(const Compiler: TLapeCompiler; const Name: lpString);
 procedure LapeObjectDestroy(const Obj: PLapeObject);
 function LapeObjectAlloc(Instance: Pointer; Manage: Boolean = True): TLapeObject;
+// Obj^ := LapeObjectAlloc(Instance, False)
+procedure LapeObjectAssign(const Obj: PLapeObject; Instance: Pointer);
+// Obj := nil, for one that LapeObjectAlloc made and the script was lent
+procedure LapeObjectRelease(var Obj: TLapeObject);
+
+var
+  // The compiler of the script while it runs with Express, else nil.
+  // Express has classes of its own instead of a byte array, with the same two
+  // fields and the refcount in the same place.
+  ScriptExpress: TExpressCompiler = nil;
 
 implementation
 
@@ -86,11 +97,52 @@ end;
 // Should never really need to use this
 function LapeObjectAlloc(Instance: Pointer; Manage: Boolean): TLapeObject;
 begin
-  SetLength(Result, LapeObjectSize);
+  Result := nil;
+  if (ScriptExpress <> nil) then // a class without a destructor does for every type, as it is not managed
+    Pointer(Result) := ScriptExpress.NewObject('_THostObject', Instance)
+  else
+    SetLength(Result, LapeObjectSize);
 
   PPointer(@Result[0])^ := Instance;
   if not Manage then
     PBoolean(@Result[LapeObjectDontManageOffset])^ := True;
+end;
+
+procedure LapeObjectAssign(const Obj: PLapeObject; Instance: Pointer);
+type
+  PObjectRefCount = ^SizeInt;
+var
+  RefCount: PObjectRefCount;
+begin
+  // The compiler here would free what Obj was as if it were an array. So with
+  // Express it is written to, if no one else has it.
+  if (ScriptExpress <> nil) and (PPointer(Obj)^ <> nil) then
+  begin
+    RefCount := PPointer(Obj)^ - 2 * SizeOf(SizeInt);
+    if (RefCount^ = 1) then
+    begin
+      PPointer(PPointer(Obj)^)^ := Instance;
+      SetLapeObjectManage(Obj, False);
+      Exit;
+    end;
+    Dec(RefCount^);
+    PPointer(Obj)^ := nil;
+  end;
+
+  Obj^ := LapeObjectAlloc(Instance, False);
+end;
+
+procedure LapeObjectRelease(var Obj: TLapeObject);
+begin
+  if (ScriptExpress <> nil) and (Pointer(Obj) <> nil) then
+  begin
+    // one more field before the fields than an array has
+    if (InterlockedDecrement(PLongInt(Pointer(Obj) - 2 * SizeOf(SizeInt))^) = 0) then
+      FreeMem(Pointer(Obj) - 3 * SizeOf(SizeInt));
+    Pointer(Obj) := nil;
+  end;
+
+  Obj := nil;
 end;
 
 end.

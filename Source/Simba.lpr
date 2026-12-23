@@ -52,6 +52,7 @@ begin
     DebugLn('  --run             Run a script');
     DebugLn('  --compile         Compile a script');
     DebugLn('  --open            Open a script in Simba');
+    DebugLn('  --express         Use Express in place of Lape, with --run or --compile');
     DebugLn('  --keep-formatting Keep formatting (colors etc) in debug');
     DebugLn('  --extractopenssl  Extract OpenSSL binaries on start (always happens on IDE launch)');
     {$IFDEF WINDOWS}
